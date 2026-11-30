@@ -1,0 +1,752 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CYBER CATCH // NEON STAR COLLECTOR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #060714;
+            --bg-panel: rgba(12, 16, 38, 0.85);
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff007f;
+            --neon-amber: #ffbe0b;
+            --neon-red: #ff2a4b;
+            --grid-line: rgba(0, 243, 255, 0.08);
+            --text-dim: #7b89b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            background-image:
+                radial-gradient(circle at 50% 15%, rgba(255, 0, 127, 0.14) 0%, transparent 48%),
+                radial-gradient(circle at 50% 85%, rgba(0, 243, 255, 0.14) 0%, transparent 55%),
+                linear-gradient(180deg, #04050e 0%, #090b1e 50%, #050612 100%);
+            color: #e6f1ff;
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        /* Subtle CRT scanlines over the whole viewport */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.16) 0px,
+                rgba(0, 0, 0, 0.16) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .arcade-shell {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg-panel);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow:
+                0 0 28px rgba(0, 243, 255, 0.16),
+                inset 0 0 24px rgba(0, 243, 255, 0.06);
+            backdrop-filter: blur(8px);
+        }
+
+        .header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.22);
+        }
+
+        .title-block h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.15rem;
+            letter-spacing: 0.12em;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.75);
+        }
+
+        .title-block .subtitle {
+            font-size: 0.72rem;
+            color: var(--neon-magenta);
+            letter-spacing: 0.14em;
+            text-shadow: 0 0 8px rgba(255, 0, 127, 0.6);
+        }
+
+        .status-pill {
+            font-size: 0.72rem;
+            padding: 4px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            color: var(--neon-cyan);
+            background: rgba(0, 243, 255, 0.08);
+            text-shadow: 0 0 6px rgba(0, 243, 255, 0.6);
+            letter-spacing: 0.08em;
+        }
+
+        .hud-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .hud-card {
+            background: rgba(6, 9, 24, 0.85);
+            border: 1px solid rgba(0, 243, 255, 0.24);
+            border-radius: 8px;
+            padding: 8px 10px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hud-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            opacity: 0.75;
+        }
+
+        .hud-card.magenta::before {
+            background: linear-gradient(90deg, transparent, var(--neon-magenta), transparent);
+        }
+
+        .hud-card.amber::before {
+            background: linear-gradient(90deg, transparent, var(--neon-amber), transparent);
+        }
+
+        .hud-label {
+            font-size: 0.66rem;
+            color: var(--text-dim);
+            letter-spacing: 0.12em;
+            margin-bottom: 2px;
+        }
+
+        .hud-value {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.7);
+        }
+
+        .hud-card.magenta .hud-value {
+            color: var(--neon-magenta);
+            text-shadow: 0 0 10px rgba(255, 0, 127, 0.75);
+        }
+
+        .hud-card.amber .hud-value {
+            color: var(--neon-amber);
+            text-shadow: 0 0 10px rgba(255, 190, 11, 0.75);
+        }
+
+        .canvas-frame {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            border-radius: 10px;
+            padding: 3px;
+            background: linear-gradient(135deg, var(--neon-cyan), rgba(255, 0, 127, 0.65), var(--neon-cyan));
+            box-shadow:
+                0 0 22px rgba(0, 243, 255, 0.25),
+                0 0 40px rgba(255, 0, 127, 0.12);
+            transition: box-shadow 0.15s ease, background 0.15s ease;
+        }
+
+        .canvas-frame.glitch-miss {
+            background: linear-gradient(135deg, var(--neon-red), #ff6b00, var(--neon-red));
+            box-shadow:
+                0 0 32px rgba(255, 42, 75, 0.8),
+                inset 0 0 24px rgba(255, 42, 75, 0.5);
+            animation: frameShake 0.24s ease-in-out;
+        }
+
+        @keyframes frameShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            50% { transform: translateX(4px); }
+            75% { transform: translateX(-2px); }
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 400 / 500;
+            background-color: #050611;
+            border-radius: 8px;
+            touch-action: none;
+            cursor: ew-resize;
+        }
+
+        .controls-footer {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: var(--text-dim);
+        }
+
+        .key-hint {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            background: rgba(0, 243, 255, 0.08);
+            color: var(--neon-cyan);
+            font-size: 0.72rem;
+        }
+
+        .touch-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .cyber-btn {
+            background: linear-gradient(180deg, rgba(0, 243, 255, 0.16), rgba(0, 243, 255, 0.05));
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            border-radius: 8px;
+            color: var(--neon-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 0.1em;
+            padding: 11px 14px;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.15);
+            transition: transform 0.08s ease, background 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .cyber-btn:active,
+        .cyber-btn.pressed {
+            transform: scale(0.97);
+            background: rgba(0, 243, 255, 0.28);
+            box-shadow: 0 0 18px rgba(0, 243, 255, 0.45);
+        }
+    </style>
+</head>
+<body>
+    <main class="arcade-shell">
+        <header class="header-bar">
+            <div class="title-block">
+                <h1>CYBER CATCH</h1>
+                <div class="subtitle">// STAR-CORE HARVESTER v2.0</div>
+            </div>
+            <div class="status-pill" id="statusPill">SYS: ONLINE</div>
+        </header>
+
+        <section class="hud-grid" aria-label="Game Telemetry">
+            <div class="hud-card">
+                <div class="hud-label">SCORE</div>
+                <div class="hud-value" id="score">0</div>
+            </div>
+            <div class="hud-card magenta">
+                <div class="hud-label">HIGH SCORE</div>
+                <div class="hud-value" id="highScore">0</div>
+            </div>
+            <div class="hud-card amber">
+                <div class="hud-label">VELOCITY</div>
+                <div class="hud-value" id="speedDisplay">1.0x</div>
+            </div>
+        </section>
+
+        <div class="canvas-frame" id="canvasFrame">
+            <canvas id="gameCanvas" width="400" height="500"></canvas>
+        </div>
+
+        <div class="controls-footer">
+            <div class="key-hint">
+                <span class="kbd">◀</span><span class="kbd">▶</span>
+                <span>or</span>
+                <span class="kbd">A</span><span class="kbd">D</span>
+                <span>/ Drag</span>
+            </div>
+            <span style="color: var(--neon-magenta);">MISS = RESET</span>
+        </div>
+
+        <div class="touch-controls">
+            <button type="button" class="cyber-btn" id="btnLeft" aria-label="Move Left">◀ THRUST L</button>
+            <button type="button" class="cyber-btn" id="btnRight" aria-label="Move Right">THRUST R ▶</button>
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const canvasFrame = document.getElementById("canvasFrame");
+        const scoreText = document.getElementById("score");
+        const highScoreText = document.getElementById("highScore");
+        const speedDisplay = document.getElementById("speedDisplay");
+        const statusPill = document.getElementById("statusPill");
+        const btnLeft = document.getElementById("btnLeft");
+        const btnRight = document.getElementById("btnRight");
+
+        const HIGH_SCORE_KEY = "cyber_catch_high_score_v1";
+        let score = 0;
+        let highScore = 0;
+
+        try {
+            const saved = localStorage.getItem(HIGH_SCORE_KEY);
+            if (saved !== null && !Number.isNaN(parseInt(saved, 10))) {
+                highScore = parseInt(saved, 10);
+            }
+        } catch (err) {
+            highScore = 0;
+        }
+        highScoreText.textContent = highScore;
+
+        // Player cyber-paddle configuration
+        const player = {
+            x: 155,
+            y: 458,
+            width: 90,
+            height: 16,
+            speed: 7
+        };
+
+        // Falling star-core configuration
+        const baseStarSpeed = 3.2;
+        const star = {
+            x: 200,
+            y: 0,
+            radius: 12,
+            speed: baseStarSpeed,
+            angle: 0,
+            trail: []
+        };
+
+        // Visual FX pools
+        let particles = [];
+        let floatingTexts = [];
+        let missFlashAlpha = 0;
+        let gridOffset = 0;
+
+        // Input state
+        let moveLeft = false;
+        let moveRight = false;
+        let isPointerActive = false;
+
+        // Keyboard controls (Arrows + A/D)
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+                moveLeft = true;
+                btnLeft.classList.add("pressed");
+            }
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+                moveRight = true;
+                btnRight.classList.add("pressed");
+            }
+        });
+
+        document.addEventListener("keyup", (e) => {
+            if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+                moveLeft = false;
+                btnLeft.classList.remove("pressed");
+            }
+            if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+                moveRight = false;
+                btnRight.classList.remove("pressed");
+            }
+        });
+
+        // Pointer / Touch drag directly on canvas
+        function movePaddleToClientX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const canvasX = (clientX - rect.left) * scaleX;
+            player.x = Math.max(0, Math.min(canvas.width - player.width, canvasX - player.width / 2));
+        }
+
+        canvas.addEventListener("pointerdown", (e) => {
+            isPointerActive = true;
+            movePaddleToClientX(e.clientX);
+        });
+
+        window.addEventListener("pointermove", (e) => {
+            if (!isPointerActive) return;
+            movePaddleToClientX(e.clientX);
+        });
+
+        window.addEventListener("pointerup", () => {
+            isPointerActive = false;
+        });
+
+        // Touch / mouse hold buttons for mobile accessibility
+        function bindHoldButton(button, setFlag) {
+            const start = (e) => {
+                e.preventDefault();
+                setFlag(true);
+                button.classList.add("pressed");
+            };
+            const end = (e) => {
+                e.preventDefault();
+                setFlag(false);
+                button.classList.remove("pressed");
+            };
+            button.addEventListener("pointerdown", start);
+            button.addEventListener("pointerup", end);
+            button.addEventListener("pointerleave", end);
+            button.addEventListener("pointercancel", end);
+        }
+
+        bindHoldButton(btnLeft, (val) => { moveLeft = val; });
+        bindHoldButton(btnRight, (val) => { moveRight = val; });
+
+        function spawnCatchParticles(x, y) {
+            const palette = ["#00f3ff", "#ff007f", "#ffbe0b", "#ffffff"];
+            for (let i = 0; i < 22; i++) {
+                const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.4;
+                const speed = 1.8 + Math.random() * 4.5;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.2,
+                    life: 1,
+                    decay: 0.025 + Math.random() * 0.025,
+                    size: 2 + Math.random() * 2.5,
+                    color: palette[Math.floor(Math.random() * palette.length)]
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1
+            });
+        }
+
+        function triggerMissGlitch() {
+            missFlashAlpha = 0.48;
+            canvasFrame.classList.remove("glitch-miss");
+            void canvasFrame.offsetWidth; // Reflow to restart animation
+            canvasFrame.classList.add("glitch-miss");
+            statusPill.textContent = "SYS: BREACH";
+            statusPill.style.color = "#ff2a4b";
+            statusPill.style.borderColor = "rgba(255, 42, 75, 0.7)";
+            setTimeout(() => {
+                canvasFrame.classList.remove("glitch-miss");
+                statusPill.textContent = "SYS: ONLINE";
+                statusPill.style.color = "";
+                statusPill.style.borderColor = "";
+            }, 350);
+        }
+
+        function updateTelemetry() {
+            scoreText.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                highScoreText.textContent = highScore;
+                try {
+                    localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+                } catch (err) {
+                    // Ignore storage quota/privacy restrictions
+                }
+            }
+            const multiplier = (star.speed / baseStarSpeed).toFixed(1);
+            speedDisplay.textContent = `${multiplier}x`;
+        }
+
+        function resetStar() {
+            star.y = -star.radius;
+            star.x = Math.random() * (canvas.width - star.radius * 4) + star.radius * 2;
+            star.trail = [];
+            // Smoothly ramp velocity with score up to a crisp playable cap
+            star.speed = Math.min(8.5, baseStarSpeed + score * 0.22);
+            updateTelemetry();
+        }
+
+        function drawCyberBackground() {
+            // Deep obsidian-indigo base
+            ctx.fillStyle = "#050611";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Ambient top horizon glow
+            const horizonGlow = ctx.createRadialGradient(
+                canvas.width / 2, 0, 10,
+                canvas.width / 2, 0, 280
+            );
+            horizonGlow.addColorStop(0, "rgba(255, 0, 127, 0.16)");
+            horizonGlow.addColorStop(0.6, "rgba(0, 243, 255, 0.05)");
+            horizonGlow.addColorStop(1, "rgba(5, 6, 17, 0)");
+            ctx.fillStyle = horizonGlow;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Scrolling synthwave grid
+            const gridSize = 40;
+            gridOffset = (gridOffset + 0.6) % gridSize;
+            ctx.strokeStyle = "rgba(0, 243, 255, 0.075)";
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+            }
+            for (let y = gridOffset; y <= canvas.height; y += gridSize) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+            }
+            ctx.stroke();
+
+            // Subtle target capture zone line near paddle
+            ctx.strokeStyle = "rgba(0, 243, 255, 0.14)";
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(0, player.y + player.height / 2);
+            ctx.lineTo(canvas.width, player.y + player.height / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        function drawStarShape(cx, cy, spikes, outerRadius, innerRadius, rotation) {
+            let rot = (Math.PI / 2) * 3 + rotation;
+            const step = Math.PI / spikes;
+
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(rot) * outerRadius, cy + Math.sin(rot) * outerRadius);
+            for (let i = 0; i < spikes; i++) {
+                ctx.lineTo(
+                    cx + Math.cos(rot) * outerRadius,
+                    cy + Math.sin(rot) * outerRadius
+                );
+                rot += step;
+                ctx.lineTo(
+                    cx + Math.cos(rot) * innerRadius,
+                    cy + Math.sin(rot) * innerRadius
+                );
+                rot += step;
+            }
+            ctx.closePath();
+        }
+
+        function drawCyberStar() {
+            // Light trail
+            for (let i = 0; i < star.trail.length; i++) {
+                const point = star.trail[i];
+                const ratio = (i + 1) / star.trail.length;
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, star.radius * 0.55 * ratio, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 0, 127, ${ratio * 0.28})`;
+                ctx.fill();
+            }
+
+            ctx.save();
+            // Outer magenta aura
+            ctx.shadowColor = "#ff007f";
+            ctx.shadowBlur = 18;
+            drawStarShape(star.x, star.y, 5, star.radius, star.radius * 0.48, star.angle);
+            const starGrad = ctx.createRadialGradient(
+                star.x, star.y, 2,
+                star.x, star.y, star.radius
+            );
+            starGrad.addColorStop(0, "#fff6cc");
+            starGrad.addColorStop(0.45, "#ffbe0b");
+            starGrad.addColorStop(1, "#ff007f");
+            ctx.fillStyle = starGrad;
+            ctx.fill();
+
+            // Crisp neon rim
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#ffffff";
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawCyberPaddle() {
+            const { x, y, width, height } = player;
+            const bevel = 6;
+
+            ctx.save();
+            ctx.shadowColor = "#00f3ff";
+            ctx.shadowBlur = 16;
+
+            // Beveled cyber chassis
+            ctx.beginPath();
+            ctx.moveTo(x + bevel, y);
+            ctx.lineTo(x + width - bevel, y);
+            ctx.lineTo(x + width, y + height / 2);
+            ctx.lineTo(x + width - bevel, y + height);
+            ctx.lineTo(x + bevel, y + height);
+            ctx.lineTo(x, y + height / 2);
+            ctx.closePath();
+
+            const paddleGrad = ctx.createLinearGradient(x, y, x, y + height);
+            paddleGrad.addColorStop(0, "#7df9ff");
+            paddleGrad.addColorStop(0.5, "#00b8ff");
+            paddleGrad.addColorStop(1, "#0051ff");
+            ctx.fillStyle = paddleGrad;
+            ctx.fill();
+
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#e0ffff";
+            ctx.stroke();
+
+            // Glowing magenta thruster tips on left & right edges
+            ctx.shadowColor = "#ff007f";
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = "#ff007f";
+            ctx.fillRect(x + 4, y + 4, 6, height - 8);
+            ctx.fillRect(x + width - 10, y + 4, 6, height - 8);
+
+            // Center energy core bar
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.fillRect(x + width / 2 - 14, y + 3, 28, 3);
+            ctx.restore();
+        }
+
+        function drawParticlesAndText() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.08;
+                p.life -= p.decay;
+
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                ctx.restore();
+            }
+
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 1.1;
+                ft.life -= 0.025;
+
+                if (ft.life <= 0) {
+                    floatingTexts.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = ft.life;
+                ctx.font = "700 14px 'Orbitron', sans-serif";
+                ctx.textAlign = "center";
+                ctx.shadowColor = ft.color;
+                ctx.shadowBlur = 10;
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            if (missFlashAlpha > 0) {
+                ctx.fillStyle = `rgba(255, 42, 75, ${missFlashAlpha})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                missFlashAlpha = Math.max(0, missFlashAlpha - 0.03);
+            }
+        }
+
+        function update() {
+            drawCyberBackground();
+
+            // Move player paddle within canvas bounds
+            if (moveLeft && player.x > 0) {
+                player.x = Math.max(0, player.x - player.speed);
+            }
+            if (moveRight && player.x + player.width < canvas.width) {
+                player.x = Math.min(canvas.width - player.width, player.x + player.speed);
+            }
+
+            // Update falling star & trail
+            star.trail.push({ x: star.x, y: star.y });
+            if (star.trail.length > 10) star.trail.shift();
+
+            star.y += star.speed;
+            star.angle += 0.05;
+
+            // Circle-to-paddle bounding overlap collision check
+            if (
+                star.y + star.radius >= player.y &&
+                star.y - star.radius <= player.y + player.height &&
+                star.x + star.radius >= player.x &&
+                star.x - star.radius <= player.x + player.width
+            ) {
+                score++;
+                spawnCatchParticles(star.x, player.y);
+                spawnFloatingText(star.x, player.y - 12, "+1 CORE", "#00f3ff");
+                resetStar();
+            }
+
+            // Miss detection when star falls past bottom edge
+            if (star.y - star.radius > canvas.height) {
+                if (score > 0) {
+                    spawnFloatingText(canvas.width / 2, canvas.height / 2, "SIGNAL LOST", "#ff2a4b");
+                }
+                score = 0;
+                triggerMissGlitch();
+                resetStar();
+            }
+
+            drawCyberStar();
+            drawCyberPaddle();
+            drawParticlesAndText();
+
+            requestAnimationFrame(update);
+        }
+
+        window.onload = function () {
+            resetStar();
+            update();
+        };
+    </script>
+</body>
+</html>
+```
